@@ -69,11 +69,11 @@ def generate_brief(
     try:
         generated_brief = generate_ai_response(prompt)
 
-    except RuntimeError:
+    except RuntimeError as error:
         raise HTTPException(
             status_code=502,
-            detail="AI service is currently unavailable. Please try again."
-        )
+            detail=str(error)
+        ) from None
 
     if not generated_brief:
         raise HTTPException(

@@ -39,7 +39,26 @@ def generate_ai_response(prompt: str) -> str:
         raise
 
     except Exception as error:
+        status_code = getattr(error, "code", None) or getattr(error, "status_code", None)
+        if status_code == 401 or "401 UNAUTHENTICATED" in str(error):
+            raise RuntimeError(
+                "Google Gemini rejected the configured API key (401 Unauthorized). "
+                "Set a valid GOOGLE_API_KEY in the Render service environment."
+            ) from None
+
+        if status_code == 403 or "403 PERMISSION_DENIED" in str(error):
+            raise RuntimeError(
+                "Google Gemini denied access to this model (403). Check the key's "
+                "Gemini API access and project restrictions."
+            ) from None
+
+        if status_code == 429 or "429 RESOURCE_EXHAUSTED" in str(error):
+            raise RuntimeError(
+                "Google Gemini's request quota is exhausted (429). Check the API "
+                "project's quota and billing settings."
+            ) from None
+
         raise RuntimeError(
             f"Gemini API request failed ({type(error).__name__}). "
-            "Check your API key, internet connection and API access."
+            "Check GOOGLE_API_KEY and the Gemini API access for its project."
         ) from None

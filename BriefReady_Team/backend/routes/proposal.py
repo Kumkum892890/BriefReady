@@ -31,12 +31,34 @@ def generate_proposal(
             detail="Project not found"
         )
 
-    # Brief must exist before proposal generation
-    if not project.project_brief:
-        raise HTTPException(
-            status_code=400,
-            detail="Generate the project brief before creating a proposal."
-        )
+    # Generate a brief first when the project does not have one yet.
+    project_brief = project.project_brief
+    if not project_brief:
+        brief_prompt = f"""
+You are BriefReady, an expert AI assistant helping freelancers understand client requirements.
+
+Create a professional, detailed project brief for this project.
+
+PROJECT NAME:
+{project.project_name or "Not specified"}
+
+CLIENT REQUEST:
+{project.client_request}
+
+Include a project overview, objectives, key features, technical requirements,
+deliverables, and assumptions or missing information. Do not invent requirements.
+Use clear headings and professional language.
+"""
+        try:
+            project_brief = generate_ai_response(brief_prompt)
+        except RuntimeError as error:
+            raise HTTPException(status_code=502, detail=str(error)) from None
+
+        if not project_brief:
+            raise HTTPException(
+                status_code=502,
+                detail="AI could not generate the project brief needed for this proposal."
+            )
 
     # Get current Indian date (IST)
     india_timezone = timezone(
@@ -64,7 +86,7 @@ CLIENT REQUEST:
 {project.client_request}
 
 PROJECT BRIEF:
-{project.project_brief}
+{project_brief}
 
 ESTIMATED BUDGET:
 {"INR " + format(project.budget, ",") if project.budget is not None else "Not estimated yet"}
@@ -105,8 +127,8 @@ Instructions:
     except RuntimeError as error:
         raise HTTPException(
             status_code=502,
-            detail="AI service is currently unavailable. Please try again."
-        ) from error
+            detail=str(error)
+        ) from None
 
     if not generated_proposal:
         raise HTTPException(
@@ -115,6 +137,7 @@ Instructions:
         )
 
     # Save proposal
+    project.project_brief = project_brief
     project.proposal = generated_proposal
     project.status = "proposal_generated"
 

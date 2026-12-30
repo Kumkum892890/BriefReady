@@ -35,8 +35,8 @@ Assistant:
     except RuntimeError as error:
         raise HTTPException(
             status_code=502,
-            detail="AI assistant is currently unavailable. Please try again."
-        ) from error
+            detail=str(error)
+        ) from None
 
     if not reply:
         raise HTTPException(
