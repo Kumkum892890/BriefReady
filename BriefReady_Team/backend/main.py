@@ -1,6 +1,9 @@
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from database.database import Base, engine
 from database import models
@@ -11,6 +14,9 @@ from routes.brief import router as brief_router
 from routes.proposal import router as proposal_router
 from routes.export import router as export_router
 from routes.assistant import router as assistant_router
+
+FRONTEND_DIR = Path(__file__).resolve().parents[1] / "frontend"
+
 app = FastAPI(
     title="BriefReady API",
     description="AI-Powered Freelancer Assistant",
@@ -34,17 +40,16 @@ app.add_middleware(
 Base.metadata.create_all(bind=engine)
 
 
-@app.get("/")
-def home():
-    return {
-        "message": "Welcome to BriefReady API",
-        "status": "Running"
-    }
-
-
 @app.get("/health")
 def health():
     return {
         "status": "healthy",
         "database": "connected"
     }
+
+
+app.mount(
+    "/",
+    StaticFiles(directory=FRONTEND_DIR, html=True),
+    name="frontend"
+)
